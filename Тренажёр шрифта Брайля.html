@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Тренажёр шрифта Брайля</title>
+<style>
+:root{--bg:#e8edf6;--panel:#fff;--ink:#14213d;--mute:#6b7488;--line:#cfd6e4;--hl:#e09f1f;--ok:#1b8a52;--bad:#cf3f3f;--dot-a:#5b6fa8;--dot-b:#14213d;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1424;--panel:#182038;--ink:#e8ecf7;--mute:#8e98b3;--line:#2b3556;--hl:#f2b84b;--ok:#4cc783;--bad:#ff7a7a;--dot-a:#f3f6ff;--dot-b:#9fb0dd;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1424;--panel:#182038;--ink:#e8ecf7;--mute:#8e98b3;--line:#2b3556;--hl:#f2b84b;--ok:#4cc783;--bad:#ff7a7a;--dot-a:#f3f6ff;--dot-b:#9fb0dd;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.4}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:0 0 12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button{font:inherit;color:inherit;cursor:pointer}
+.tab,.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px}
+.tab[aria-pressed="true"]{border-color:var(--hl);box-shadow:inset 0 0 0 1px var(--hl);font-weight:600}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.stage{margin:0 0 6px;color:var(--mute)}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-bottom:14px;overflow:hidden}
+.bar div{height:100%;background:var(--ok);transition:width .2s}
+.ref{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin-bottom:8px}
+.cell{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 4px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.cell.click{cursor:pointer}
+.cell.cur{outline:3px solid var(--hl)}
+.mini{display:grid;grid-template:repeat(3,9px)/repeat(2,9px);grid-auto-flow:column;gap:3px}
+.mini i{border-radius:50%;border:1px solid var(--mute)}
+.mini i.on{background:var(--ink);border-color:var(--ink)}
+.mute{color:var(--mute)}
+.center{text-align:center}
+.right{text-align:right;margin-bottom:6px}
+.phrase{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 4px;font-size:clamp(24px,6vw,40px);margin:16px 0 8px}
+.phrase span{min-width:1ch;text-align:center;border-bottom:4px solid transparent;color:var(--mute)}
+.phrase .done{color:var(--ok)}
+.phrase .cur{color:var(--hl);border-bottom-color:var(--hl)}
+.phrase .sp{min-width:1.2ch}
+.practice{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 40px;margin-top:18px}
+.prompt{text-align:center;min-width:150px}
+.big{font-size:clamp(88px,22vw,150px);font-weight:700;line-height:1}
+.dots{display:grid;grid-template:repeat(3,76px)/repeat(2,76px);grid-auto-flow:column;gap:14px}
+.dot{border-radius:50%;border:3px solid var(--line);background:var(--panel);color:var(--mute);font-size:18px;padding:0}
+.dot.on{background:radial-gradient(circle at 35% 30%,var(--dot-a),var(--dot-b));border-color:var(--dot-b);color:transparent;box-shadow:0 4px 8px rgba(0,0,0,.25)}
+.dot.hint{box-shadow:0 0 0 5px var(--hl)}
+.msg{text-align:center;font-size:1.15rem;min-height:1.6em;margin:16px 0 10px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--hl)}
+.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.keys{text-align:center;font-size:.85rem;color:var(--mute);margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+<h1>Тренажёр шрифта Брайля</h1>
+<div id="app"></div>
+<p class="keys">Клавиши: 1–6 ставят точки, Enter проверяет, Backspace очищает, H открывает подсказку на этапе 4, стрелки листают на этапе 1.</p>
+</main>
+<script>
+const AL="абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
+const BR={},DG={};
+"а1 б12 в2456 г1245 д145 е15 ё16 ж245 з1356 и24 й12346 к13 л123 м134 н1345 о135 п1234 р1235 с234 т2345 у136 ф124 х125 ц14 ч12345 ш156 щ1346 ъ12356 ы2346 ь23456 э246 ю1256 я1246".split(" ").forEach(t=>BR[t[0]]=t.slice(1));
+"11 212 314 4145 515 6124 71245 8125 924 0245".split(" ").forEach(t=>DG[t[0]]=t.slice(1));
+const LET=[...AL].map(c=>({l:c.toUpperCase(),d:BR[c],n:""}));
+const NUM=[{l:"#",d:"3456",n:"знак числа"},...[..."1234567890"].map(c=>({l:c,d:DG[c],n:"цифра"}))];
+const ALL=[...LET,...NUM];
+const PH=`мама мыла раму
+кот пошел на прогулку
+веселый день
+синий кит
+любовь и голуби
+рай и ад
+венская вафля
+тихий вечер
+зеленый чай
+белый снег
+большой дом
+добрый друг
+утро в лесу
+летний дождь
+старый мост
+горячий кофе
+морской бриз
+золотая осень
+ночной город
+свежий хлеб
+читаю книгу
+пью воду
+солнце встало
+птицы поют
+река течет
+ветер дует
+кошка спит
+собака лает
+дети играют
+весна пришла
+я люблю музыку
+мы идем домой
+как твои дела
+доброе утро
+спокойной ночи
+хорошая погода
+красный шар
+глубокое озеро
+высокая гора
+быстрая лодка
+теплый суп
+сладкий мед
+горький шоколад
+чистое небо
+первый снег
+ясный день
+шумный город
+мягкий свет
+далекий путь
+новый год
+пушистый заяц
+умный ворон
+ворон летит
+черный ворон
+хлеб да соль
+дом милый дом
+каждый день
+идет дождь
+падает снег
+пахнет сиренью
+шесть точек
+шрифт брайля
+азбука для пальцев
+юный друг
+щедрая душа
+ежик в тумане
+эхо в горах
+подъезд дома
+съешь яблоко
+чашка чая
+тише едешь дальше будешь
+учиться всегда пора
+цветы на окне
+жили были дед и баба
+оранжевый закат
+бумажный змей
+лунная дорожка
+синяя птица
+железная дорога
+щи да каша пища наша
+яблоки и груши
+мир труд май
+хорошо сидим`.split("\n");
+const TABS=["1 По порядку","2 Вразброс","3 Без подсказки","4 Фразы"];
+const TITLES=["Этап 1: алфавит и цифры по порядку, с подсказкой","Этап 2: буквы и цифры вразброс, с подсказкой","Этап 3: буквы и цифры по порядку, без подсказки","Этап 4: слова и фразы"];
+const ASK="Выбери точки и нажми «Проверить»";
+const S={pool:[]};
+const $=id=>document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function resetAns(){S.sel=new Set();S.hint=new Set();S.wait=null;S.msg=ASK;S.cls=""}
+function skip(){while(S.pos<S.phrase.length&&S.phrase[S.pos]===" ")S.pos++}
+function nextPhrase(){if(!S.pool.length)S.pool=shuffle(PH.slice());S.phrase=S.pool.pop();S.pos=0;skip();resetAns()}
+function startStage(n){S.stage=n;S.idx=0;S.showHint=false;resetAns();
+ if(n===0||n===2)S.queue=ALL.slice();else if(n===1)S.queue=shuffle(ALL.slice());else{S.queue=[];nextPhrase()}}
+function cur(){if(S.stage===3){const c=S.phrase[S.pos];return{l:c.toUpperCase(),d:BR[c],n:""}}return S.queue[S.idx]}
+function prog(){if(S.stage<3)return[S.idx,S.queue.length];
+ const t=[...S.phrase].filter(c=>c!==" ").length,d=[...S.phrase.slice(0,S.pos)].filter(c=>c!==" ").length;return[d,t]}
+function toggle(n){if(S.wait)return;S.sel.has(n)?S.sel.delete(n):S.sel.add(n);render()}
+function clearSel(){if(!S.wait){S.sel=new Set();render()}}
+function goto(i){if(S.stage!==0)return;S.idx=Math.max(0,Math.min(i,S.queue.length-1));resetAns();render()}
+function toggleHint(){if(S.stage===3){S.showHint=!S.showHint;render()}}
+function advance(){S.sel=new Set();S.hint=new Set();S.msg="Верно!";S.cls="ok";
+ if(S.stage<3){S.idx++;if(S.idx>=S.queue.length){S.wait="stage";S.msg="Этап "+(S.stage+1)+" пройден! Нажми «Дальше»";S.cls="warn"}}
+ else{S.pos++;skip();if(S.pos>=S.phrase.length){S.wait="phrase";S.msg="Фраза готова! Нажми «Дальше»";S.cls="warn"}}}
+function check(){
+ if(S.wait==="stage"){startStage(S.stage+1);render();return}
+ if(S.wait==="phrase"){nextPhrase();render();return}
+ const c=new Set([...cur().d].map(Number));
+ if(c.size===S.sel.size&&[...c].every(x=>S.sel.has(x)))advance();
+ else{S.hint=c;S.sel=new Set();S.msg="Неверно. Правильно: "+[...c].sort().join(" ")+". Теперь сам";S.cls="bad"}
+ render()}
+const mini=d=>'<span class="mini">'+[1,2,3,4,5,6].map(n=>'<i class="'+(d.includes(n+"")?"on":"")+'"></i>').join("")+'</span>';
+function ref(){return'<div class="ref">'+ALL.map((it,i)=>'<div class="cell'+(S.stage===0?" click":"")+(S.stage===0&&i===S.idx&&!S.wait?" cur":"")+'" data-act="cell" data-i="'+i+'"><b>'+it.l+'</b>'+mini(it.d)+'</div>').join("")+'</div>'}
+function render(){
+ const [d,t]=prog();let top="";
+ if(S.stage<2)top=ref()+(S.stage===0?'<p class="mute center">Любую букву или цифру можно выбрать кликом по таблице.</p>':"");
+ else if(S.stage===2)top='<p class="mute center">Подсказки нет. Вспоминай сам.</p>';
+ else{const ph=[...S.phrase].map((c,i)=>c===" "?'<span class="sp"></span>':'<span class="'+(i<S.pos?"done":i===S.pos&&!S.wait?"cur":"")+'">'+c.toUpperCase()+'</span>').join("");
+  top='<div class="right"><button type="button" class="btn" data-act="hint">Подсказка (H): '+(S.showHint?"скрыть":"показать")+'</button></div>'+(S.showHint?ref():"")+'<div class="phrase">'+ph+'</div>'+(S.showHint?"":'<p class="mute center">Пробелы между словами пропускаются.</p>')}
+ const it=S.wait?{l:"✓",n:""}:cur();
+ const dots=[1,2,3,4,5,6].map(n=>'<button type="button" class="dot'+(S.sel.has(n)?" on":"")+(S.hint.has(n)?" hint":"")+'" data-act="dot" data-n="'+n+'" aria-pressed="'+S.sel.has(n)+'" aria-label="Точка '+n+'">'+n+'</button>').join("");
+ $("app").innerHTML='<div class="tabs">'+TABS.map((x,i)=>'<button type="button" class="tab" data-act="stage" data-s="'+i+'" aria-pressed="'+(i===S.stage)+'">'+x+'</button>').join("")+'</div>'
+ +'<p class="stage">'+TITLES[S.stage]+'</p><div class="bar"><div style="width:'+(t?100*d/t:0)+'%"></div></div>'+top
+ +'<div class="practice"><div class="prompt"><div class="big">'+it.l+'</div><div class="mute">'+it.n+'</div></div><div class="dots">'+dots+'</div></div>'
+ +'<p class="msg '+S.cls+'" role="status">'+S.msg+'</p><div class="actions">'
+ +(S.stage===0?'<button type="button" class="btn" data-act="prev">← Назад</button>':"")
+ +'<button type="button" class="btn" data-act="clear">Очистить</button>'
+ +'<button type="button" class="btn primary" data-act="check">'+(S.wait?"Дальше":"Проверить")+'</button>'
+ +(S.stage===0?'<button type="button" class="btn" data-act="next">Вперёд →</button>':"")+'</div>'}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;
+ if(a==="dot")toggle(+b.dataset.n);else if(a==="check")check();else if(a==="clear")clearSel();
+ else if(a==="stage"){startStage(+b.dataset.s);render()}else if(a==="cell")goto(+b.dataset.i);
+ else if(a==="prev")goto(S.idx-1);else if(a==="next")goto(S.idx+1);else if(a==="hint")toggleHint()});
+document.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
+ if(k==="Enter"){e.preventDefault();check()}
+ else if(k==="Backspace"||k==="Delete")clearSel();
+ else if(/^[1-6]$/.test(k))toggle(+k);
+ else if(k==="ArrowLeft")goto(S.idx-1);else if(k==="ArrowRight")goto(S.idx+1);
+ else if("hHрР".includes(k)&&k.length===1)toggleHint()});
+startStage(0);render();
+</script>
+</body>
+</html>
